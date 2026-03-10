@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus ERP | Ultra v4.0 Enterprise</title>
+    <style>
+        :root { --p: #8b5cf6; --s: #6366f1; --bg: #030712; --c: #111827; --t: #f8fafc; --m: #94a3b8; --acc: #22d3ee; --border: rgba(255,255,255,0.1); --danger: #ef4444; --success: #10b981; --warn: #f59e0b; }
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; transition: all 0.2s ease; }
+        body { background: var(--bg); color: var(--t); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        .sidebar { width: 260px; background: #000; padding: 20px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+        .nav { padding: 10px 14px; border-radius: 8px; cursor: pointer; color: var(--m); font-size: 0.8rem; display: flex; align-items: center; gap: 10px; }
+        .nav:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav.active { background: var(--s); color: #fff; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); }
+        .nav-header { font-size: 0.6rem; color: #4b5563; text-transform: uppercase; margin-top: 18px; letter-spacing: 2px; padding-left: 10px; font-weight: 800; }
+
+        .main { flex: 1; padding: 25px; overflow-y: auto; background: #030712; position: relative; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: var(--c); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; color: var(--m); padding: 12px; font-size: 0.7rem; border-bottom: 1px solid var(--border); text-transform: uppercase; }
+        td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.8rem; }
+        
+        input, select, textarea { background: #1e293b; border: 1px solid #334155; color: white; border-radius: 6px; padding: 8px 12px; width: 100%; outline: none; margin-bottom: 10px; }
+        .btn { padding: 10px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; background: var(--s); color: #fff; font-size: 0.75rem; white-space: nowrap; }
+        .btn-outline { background: transparent; border: 1px solid var(--s); color: var(--s); }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+        .hidden { display: none !important; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: bold; background: rgba(255,255,255,0.05); }
+
+        .prog-track { background: rgba(255,255,255,0.05); height: 8px; border-radius: 4px; width: 100%; margin-top: 8px; overflow: hidden; }
+        .prog-fill { background: linear-gradient(90deg, var(--p), var(--acc)); height: 100%; border-radius: 4px; transition: width 1s ease-in-out; }
+
+        .graph-container { display: flex; align-items: flex-end; gap: 10px; height: 180px; margin-top: 40px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .bar { flex: 1; background: linear-gradient(to top, var(--s), var(--acc)); border-radius: 4px 4px 0 0; position: relative; }
+        .bar::after { content: attr(data-label); position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); font-size: 0.6rem; color: var(--m); }
+        .bar::before { content: attr(data-value); position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: bold; color: var(--acc); }
+
+        #login { position: fixed; inset: 0; background: radial-gradient(circle at center, #1e1b4b, #030712); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    </style>
+</head>
+<body>
+
+    <div id="login">
+        <div style="text-align:center; background:var(--c); padding:40px; border-radius:20px; width:400px; border: 1px solid var(--border);">
+            <h1 style="color:var(--p); margin:0;">NEXUS<span style="color:white">.ULTRA</span></h1>
+            <p style="color:var(--m); font-size: 0.7rem; margin-bottom:30px;">V4.0 ENTERPRISE EDITION</p>
+            <input id="uid" type="text" placeholder="Identity ID" style="margin-bottom:12px;">
+            <input id="pass" type="password" placeholder="Encryption Key" style="margin-bottom:20px;">
+            <button class="btn" onclick="login()" style="width:100%; padding:14px;">INITIALIZE CORE</button>
+            <div style="margin-top:20px; font-size:0.7rem; color:var(--m); text-align:left; background:rgba(0,0,0,0.3); padding:10px; border-radius:8px;">
+                <code>ADM01</code> | <code>FAC01</code> | <code>101</code>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="hidden" style="display:flex; width:100%;">
+        <aside class="sidebar">
+            <h2 style="color:var(--acc); margin-left:10px; letter-spacing:-1px;">NEXUS</h2>
+            
+            <div id="admin-menu" class="hidden">
+                <div class="nav-header">Governance</div>
+                <div class="nav active" onclick="nav('adm-reg', this)">👥 Identity Registry</div>
+                <div class="nav" onclick="nav('adm-fin', this)">🏛️ Central Bank</div>
+                <div class="nav" onclick="nav('adm-fees', this)">💳 Fees & Ledger</div>
+                <div class="nav" onclick="nav('adm-sys', this)">🛠️ Kernel Settings</div>
+            </div>
+
+            <div id="faculty-menu" class="hidden">
+                <div class="nav-header">Academic Office</div>
+                <div class="nav active" onclick="nav('fac-grade', this)">📝 Grade Portal</div>
+                <div class="nav" onclick="nav('fac-perf', this)">📈 Class Insights</div>
+                <div class="nav" onclick="nav('fac-registry', this)">📚 Course Registry</div>
+                <div class="nav" onclick="nav('fac-req', this)">📩 Student Requests</div>
+                <div class="nav" onclick="nav('fac-msg', this)">📢 Global Broadcast</div>
+            </div>
+
+            <div id="student-menu" class="hidden">
+                <div class="nav-header">Learning Node</div>
+                <div class="nav active" onclick="nav('stu-dash', this)">📊 Intelligence</div>
+                <div class="nav" onclick="nav('stu-att', this)">📅 Attendance Lab</div>
+                <div class="nav" onclick="nav('stu-curr', this)">📜 Degree Path</div>
+                <div class="nav" onclick="nav('stu-sched', this)">🕒 Weekly Schedule</div>
+                <div class="nav" onclick="nav('stu-req', this)">📩 My Requests</div>
+                <div class="nav" onclick="nav('stu-trans', this)">🏅 Transcript</div>
+            </div>
+            
+            <button class="btn btn-danger" onclick="location.reload()" style="margin-top:auto;">TERMINATE SESSION</button>
+        </aside>
+
+        <main class="main">
+            <header style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+                <h1 id="title" style="margin:0; font-size:1.3rem; text-transform: uppercase; letter-spacing:1px;">Dashboard</h1>
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <div style="text-align:right"><b id="user-display">--</b><br><small id="user-type" style="color:var(--p); font-size:0.6rem;"></small></div>
+                    <div style="width:35px; height:35px; background:var(--s); border-radius:50%; display:grid; place-items:center; font-weight:bold;">N</div>
+                </div>
+            </header>
+
+            <section id="view-adm-reg" class="view hidden">
+                <div class="card"><h3>Identity Provisioning</h3><div style="display:flex; gap:10px;"><input id="nN" placeholder="Name"><input id="nI" placeholder="ID"><button class="btn" onclick="addUser()">Add</button></div></div>
+                <div class="card" style="margin-top:20px;"><table id="adm-reg-table"><thead><tr><th>Name</th><th>ID</th><th>GPA</th><th>Action</th></tr></thead><tbody id="adm-reg-body"></tbody></table></div>
+            </section>
+
+            <section id="view-adm-fin" class="view hidden">
+                <div class="grid">
+                    <div class="card"><h4>Liquid Assets</h4><h2 style="color:var(--success)">$2.4M</h2></div>
+                    <div class="card"><h4>Revenue (MTD)</h4><h2>$142,000</h2></div>
+                    <div class="card"><h4>Operational Cost</h4><h2 style="color:var(--danger)">$64,000</h2></div>
+                </div>
+                <div class="card"><h3>Central Bank Ledger</h3><p style="color:var(--m)">Node: 0x881_FINANCE_STABLE</p></div>
+            </section>
+
+            <section id="view-adm-fees" class="view hidden">
+                <div class="card">
+                    <h3>Fees & Ledger</h3>
+                    <table>
+                        <thead><tr><th>Student</th><th>Total Due</th><th>Paid</th><th>Status</th><th>Ops</th></tr></thead>
+                        <tbody id="fee-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-adm-sys" class="view hidden">
+                <div class="card">
+                    <h3>Kernel Settings</h3>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                        <div>
+                            <p style="color:var(--m)">System Uptime: 482:12:09</p>
+                            <button class="btn btn-outline" style="width:100%; margin-bottom:10px;">REBOOT KERNEL</button>
+                            <button class="btn btn-danger" style="width:100%">FLUSH SYSTEM CACHE</button>
+                        </div>
+                        <div style="background:rgba(0,0,0,0.2); padding:15px; border-radius:8px;">
+                            <code style="font-size:0.7rem; color:var(--acc)">> STATUS: OPTIMAL<br>> ENCRYPTION: AES-256<br>> NODE: 0x992B-FFA1</code>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-fac-registry" class="view hidden">
+                <div class="card">
+                    <h3>Course Catalog Management</h3>
+                    <div style="display:flex; gap:10px; margin-bottom:20px;">
+                        <input id="fac-new-cname" placeholder="Course Name">
+                        <input id="fac-new-ccode" placeholder="Code (e.g. CS202)">
+                        <button class="btn" onclick="facAddCourse()">Add Course</button>
+                    </div>
+                    <table id="fac-cat-table">
+                        <thead><tr><th>Code</th><th>Course Name</th><th>Status</th><th>Ops</th></tr></thead>
+                        <tbody id="fac-cat-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-fac-req" class="view hidden">
+                <div class="card">
+                    <h3>Inbound Student Requests</h3>
+                    <table>
+                        <thead><tr><th>Student</th><th>Type</th><th>Message</th><th>Action</th></tr></thead>
+                        <tbody id="fac-req-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-fac-grade" class="view hidden">
+                <div class="card"><h3>Grade Management</h3><select id="course-sel" style="width:200px; margin-bottom:20px;"></select><table><thead><tr><th>Student</th><th>Current</th><th>New</th><th>Ops</th></tr></thead><tbody id="fac-grade-body"></tbody></table></div>
+            </section>
+
+            <section id="view-fac-perf" class="view hidden"><div class="card"><h3>Overall Merit Rankings</h3><table id="fac-perf-table"><thead><tr><th>Rank</th><th>Name</th><th>GPA</th></tr></thead><tbody id="fac-perf-body"></tbody></table></div></section>
+
+            <section id="view-stu-dash" class="view hidden">
+                <div class="grid">
+                    <div class="card"><h4>GPA</h4><h2 id="s-gpa" style="color:var(--acc)">0.0</h2></div>
+                    <div class="card"><h4>Wallet</h4><h2 id="s-wal">--</h2></div>
+                </div>
+                <div class="card">
+                    <h3>Ongoing Syllabus Progress</h3>
+                    <div id="stu-prog-list"></div>
+                </div>
+            </section>
+
+            <section id="view-stu-req" class="view hidden">
+                <div class="card">
+                    <h3>Submit Request</h3>
+                    <select id="stu-req-type">
+                        <option>Leave Request</option>
+                        <option>Grade Retake</option>
+                        <option>Credential Update</option>
+                    </select>
+                    <textarea id="stu-req-msg" rows="4" placeholder="Briefly describe your request..."></textarea>
+                    <button class="btn" onclick="submitRequest()">Submit to Academic Office</button>
+                </div>
+                <div class="card" style="margin-top:20px;">
+                    <h3>Request Status</h3>
+                    <table id="stu-req-history">
+                        <thead><tr><th>Type</th><th>Date</th><th>Status</th></tr></thead>
+                        <tbody><tr><td>Initial Sync</td><td>2024-01-10</td><td><span class="badge">COMPLETED</span></td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-stu-att" class="view hidden"><div class="card"><h3>Biometric Attendance Lab</h3><div class="graph-container" id="att-lab-graph"></div></div></section>
+            <section id="view-stu-curr" class="view hidden"><div class="card"><h3>Curriculum Roadmap</h3><table id="curr-body"></table></div></section>
+            <section id="view-stu-sched" class="view hidden"><div class="card"><h3>Weekly Time Slots</h3><table id="sched-table"><thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Room</th></tr></thead><tbody id="sched-body"></tbody></table></div></section>
+            <section id="view-stu-trans" class="view hidden"><div class="card"><h3>Official Transcript</h3><table id="trans-body"></table></div></section>
+        </main>
+    </div>
+
+    <script>
+        let courses = [
+            { name: "Neural Networks", code: "CS101", day: "Monday", time: "09:00 AM", prog: 78, active: true },
+            { name: "Quantum Logic", code: "CS102", day: "Wednesday", time: "11:30 AM", prog: 45, active: true }
+        ];
+
+        let registry = [
+            {id:"101", name:"Aman Gupta", gpa:3.8, att:94, balance: 0, scores: {"Neural Networks": 95, "Quantum Logic": 92}},
+            {id:"102", name:"Sanya Verma", gpa:3.6, att:88, balance: 2500, scores: {"Neural Networks": 88, "Quantum Logic": 85}}
+        ];
+
+        let globalRequests = [
+            {student: "Aman Gupta", type: "Retake", msg: "Requesting re-exam.", status: "Pending"},
+            {student: "Sanya Verma", type: "Leave", msg: "Medical leave for 3 days.", status: "Approved"}
+        ];
+
+        let currentUser = null;
+
+        function login() {
+            const id = document.getElementById('uid').value.toUpperCase();
+            if(id === "ADM01") showRole('admin', {name: "Master Admin"});
+            else if(id === "FAC01") showRole('faculty', {name: "Professor Aris"});
+            else {
+                const s = registry.find(u => u.id === id);
+                if(s) { currentUser = s; showRole('student', s); }
+                else alert("IDENTITY REJECTED");
+            }
+        }
+
+        function showRole(role, user) {
+            document.getElementById('login').classList.add('hidden');
+            document.getElementById('app').classList.remove('hidden');
+            document.getElementById('user-display').innerText = user.name;
+            document.getElementById('user-type').innerText = role.toUpperCase() + " ACCESS GRANTED";
+            
+            document.querySelectorAll('.sidebar > div').forEach(m => m.classList.add('hidden'));
+            document.getElementById(role + '-menu').classList.remove('hidden');
+
+            if(role === 'admin') { refreshAdmin(); nav('adm-reg'); }
+            else if(role === 'faculty') { refreshFaculty(); nav('fac-grade'); }
+            else { refreshStudent(); nav('stu-dash'); }
+        }
+
+        function submitRequest() {
+            const type = document.getElementById('stu-req-type').value;
+            const msg = document.getElementById('stu-req-msg').value;
+            if(msg) {
+                globalRequests.unshift({student: currentUser.name, type, msg, status: "Pending"});
+                alert("Request Initialized in Nexus Node");
+                document.getElementById('stu-req-msg').value = "";
+                refreshStudent();
+            }
+        }
+
+        function refreshAdmin() {
+            document.getElementById('adm-reg-body').innerHTML = registry.map(u => `<tr><td>${u.name}</td><td>${u.id}</td><td>${u.gpa}</td><td><button class="btn btn-danger" onclick="deleteUser('${u.id}')">Purge</button></td></tr>`).join('');
+            document.getElementById('fee-body').innerHTML = registry.map(u => `<tr><td>${u.name}</td><td>$4,500</td><td>$${4500 - u.balance}</td><td><span class="badge" style="color:${u.balance > 0 ? 'var(--danger)' : 'var(--success)'}">${u.balance > 0 ? 'PENDING' : 'CLEARED'}</span></td><td><button class="btn btn-outline">INV</button></td></tr>`).join('');
+        }
+
+        function addUser() {
+            const n = document.getElementById('nN').value; const i = document.getElementById('nI').value;
+            if(n && i) { registry.push({id:i, name:n, gpa:0.0, att:100, balance:0, scores:{}}); refreshAdmin(); }
+        }
+        function deleteUser(id) { registry = registry.filter(u => u.id !== id); refreshAdmin(); }
+
+        function facAddCourse() {
+            const n = document.getElementById('fac-new-cname').value;
+            const c = document.getElementById('fac-new-ccode').value;
+            if(n && c) {
+                courses.push({ name: n, code: c, day: "Tuesday", time: "10:00 AM", prog: 0, active: true });
+                refreshFaculty();
+                document.getElementById('fac-new-cname').value = "";
+                document.getElementById('fac-new-ccode').value = "";
+            }
+        }
+
+        function refreshFaculty() {
+            const sel = document.getElementById('course-sel');
+            sel.innerHTML = courses.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            document.getElementById('fac-cat-body').innerHTML = courses.map(c => `<tr><td>${c.code}</td><td>${c.name}</td><td><span class="badge">ACTIVE</span></td><td><button class="btn btn-danger" onclick="courses=courses.filter(x=>x.code!='${c.code}');refreshFaculty();">Remove</button></td></tr>`).join('');
+            document.getElementById('fac-perf-body').innerHTML = [...registry].sort((a,b)=>b.gpa-a.gpa).map((u, i) => `<tr><td>#${i+1}</td><td>${u.name}</td><td>${u.gpa}</td></tr>`).join('');
+            document.getElementById('fac-req-body').innerHTML = globalRequests.map((r, i) => `<tr><td>${r.student}</td><td>${r.type}</td><td>${r.msg}</td><td><button class="btn" onclick="globalRequests[${i}].status='Approved';refreshFaculty();">Approve</button></td></tr>`).join('');
+            updateFacGrades();
+        }
+
+        function updateFacGrades() {
+            const cName = document.getElementById('course-sel').value;
+            document.getElementById('fac-grade-body').innerHTML = registry.map(u => `<tr><td>${u.name}</td><td>${u.scores[cName] || '--'}</td><td><input type="number" id="inp-${u.id}" style="width:70px; margin:0;"></td><td><button class="btn" onclick="saveGrade('${u.id}','${cName}')">Update</button></td></tr>`).join('');
+        }
+
+        function saveGrade(sid, c) {
+            const v = document.getElementById('inp-'+sid).value;
+            if(v) { 
+                const s = registry.find(u=>u.id === sid);
+                s.scores[c] = parseInt(v); 
+                const all = Object.values(s.scores);
+                s.gpa = ((all.reduce((a,b)=>a+b,0)/all.length)/25).toFixed(1);
+                refreshFaculty();
+            }
+        }
+
+        function refreshStudent() {
+            document.getElementById('s-gpa').innerText = currentUser.gpa;
+            document.getElementById('s-wal').innerText = currentUser.balance > 0 ? `$${currentUser.balance}` : "CLEARED";
+            document.getElementById('stu-prog-list').innerHTML = courses.map(c => `<div style="margin-bottom:15px;"><div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:5px;"><span>${c.name}</span><span style="color:var(--acc)">${c.prog}%</span></div><div class="prog-track"><div class="prog-fill" style="width:${c.prog}%"></div></div></div>`).join('');
+            const graph = document.getElementById('att-lab-graph');
+            const data = [70, 95, 80, 85, currentUser.att];
+            const labels = ['SEP', 'OCT', 'NOV', 'DEC', 'JAN'];
+            graph.innerHTML = labels.map((l, i) => `<div class="bar" style="height:${data[i]}%" data-label="${l}" data-value="${data[i]}%"></div>`).join('');
+            document.getElementById('curr-body').innerHTML = courses.map(c => `<tr><td>${c.code}</td><td>${c.name}</td><td><span class="badge">ACTIVE</span></td></tr>`).join('');
+            document.getElementById('sched-body').innerHTML = courses.map(c => `<tr><td>${c.day}</td><td>${c.time}</td><td>${c.name}</td><td>LAB-01</td></tr>`).join('');
+            document.getElementById('trans-body').innerHTML = Object.keys(currentUser.scores).map(c => `<tr><td>${c}</td><td>${currentUser.scores[c]}</td><td>${(currentUser.scores[c]/25).toFixed(1)}</td></tr>`).join('');
+            document.getElementById('stu-req-history').querySelector('tbody').innerHTML = globalRequests.filter(r => r.student === currentUser.name).map(r => `<tr><td>${r.type}</td><td>2024-03-09</td><td><span class="badge">${r.status.toUpperCase()}</span></td></tr>`).join('');
+        }
+
+        function nav(v, el) {
+            document.querySelectorAll('.view').forEach(e => e.classList.add('hidden'));
+            document.querySelectorAll('.nav').forEach(e => e.classList.remove('active'));
+            const target = document.getElementById('view-' + v);
+            if(target) target.classList.remove('hidden');
+            document.getElementById('title').innerText = v.split('-').pop().toUpperCase();
+            if(el) el.classList.add('active');
+        }
+    </script>
+</body>
+</html> save as index.html
